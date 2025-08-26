@@ -6,6 +6,13 @@ const PrivateLayout = () => {
   return (
     <Drawer>
       <Drawer.Screen
+        name="index"
+        options={{
+          headerShown: true,
+          title: 'Index Screen',
+        }}
+      />
+      <Drawer.Screen
         name="setting-screen"
         options={{
           headerShown: true,

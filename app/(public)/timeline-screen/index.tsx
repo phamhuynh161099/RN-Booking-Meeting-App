@@ -1,10 +1,7 @@
 import { Button } from '@/components/ui/button';
+import { ChevronLeft } from 'lucide-react-native';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ScrollView, View, Dimensions, TouchableOpacity, Text } from 'react-native';
-// import { Card } from '~/components/ui/card';
-// import { Button } from '~/components/ui/button';
-// import { Text } from '~/components/ui/text';
-// import { Badge } from '~/components/ui/badge';
 
 interface Event {
   id: string;
@@ -29,18 +26,20 @@ interface WeekDay {
   isWeekend: boolean;
 }
 
-const TIME_REFRESH = 1 * 1000;
+const TIME_REFRESH: number = 60 * 1000; // Update mỗi 1 phút
+const HOUR_HEIGHT: number = 60;
 
 const TimelineScreen: React.FC = () => {
   const scrollViewRef = useRef<ScrollView>(null);
   const timeScrollRef = useRef<ScrollView>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [viewDate, setViewDate] = useState(new Date());
-  const [autoScroll, setAutoScroll] = useState<boolean>(false);
+  const [autoScroll, setAutoScroll] = useState<boolean>(true);
+  const [isInitialScroll, setIsInitialScroll] = useState<boolean>(true);
 
   // Screen dimensions
   const screenWidth = Dimensions.get('window').width;
-  const dayWidth = Math.floor((screenWidth - 100) / 7); // 100px cho time column
+  const dayWidth = Math.floor((screenWidth - 100) / 7);
 
   // Generate time slots (từ 6 AM đến 11 PM)
   const timeSlots: TimeSlot[] = [];
@@ -56,7 +55,7 @@ const TimelineScreen: React.FC = () => {
   const getWeekDays = (date: Date): WeekDay[] => {
     const startOfWeek = new Date(date);
     const day = startOfWeek.getDay();
-    const diff = startOfWeek.getDate() - day; // First day is Sunday
+    const diff = startOfWeek.getDate() - day;
     startOfWeek.setDate(diff);
 
     const weekDays: WeekDay[] = [];
@@ -82,6 +81,14 @@ const TimelineScreen: React.FC = () => {
 
   // Fake Data Evt
   const events: Event[] = [
+     {
+      id: '0',
+      title: 'Team Meeting ::1',
+      startTime: '12:19',
+      endTime: '13:20',
+      date: new Date().toDateString(),
+      color: 'bg-sky-500/50',
+    },
     {
       id: '1',
       title: 'Team Meeting',
@@ -98,55 +105,82 @@ const TimelineScreen: React.FC = () => {
       date: new Date().toDateString(),
       color: 'bg-green-500',
     },
-    {
-      id: '3',
-      title: 'Project Release',
-      startTime: '06:00',
-      endTime: '12:30',
-      date: new Date().toDateString(),
-      color: 'bg-green-500',
-    },
   ];
 
-  // Auto scroll to current time
-  const scrollToCurrentTime = useCallback(() => {
-    if (!autoScroll) return;
+  // Fixed: Auto scroll to current time
+  const scrollToCurrentTime = useCallback(
+    (force = false) => {
+      // Allow scroll on initial load or when autoScroll is enabled or when forced
+      if (!autoScroll && !isInitialScroll && !force) return;
 
-    const now = new Date();
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
+      const now = new Date();
+      const currentHour = now.getHours();
+      const currentMinute = now.getMinutes();
 
-    // Only scroll if current time is within business hours
-    if (currentHour < 6 || currentHour > 23) return;
+      console.log('Attempting to scroll to:', currentHour, ':', currentMinute);
 
-    // Find current time slot index
-    const currentSlotIndex = timeSlots.findIndex((slot) => slot.hour === currentHour);
+      // Scroll even if outside business hours for testing
+      // if (currentHour < 6 || currentHour > 23) {
+      //   console.log('Outside business hours, not scrolling');
+      //   return;
+      // }
 
-    if (currentSlotIndex >= 0 && timeScrollRef.current) {
-      const scrollPosition = currentSlotIndex * 60 + currentMinute; // 60px per hour + minutes
-      timeScrollRef.current.scrollTo({
-        y: scrollPosition,
-        animated: true,
-      });
-    }
-  }, [autoScroll, timeSlots]);
+      // Calculate scroll position
+      let scrollPosition = 0;
 
-  // Update current time every minute
+      if (currentHour >= 6) {
+        // Find how many hours since 6 AM
+        const hoursSince6AM = currentHour - 6;
+        scrollPosition = hoursSince6AM * HOUR_HEIGHT + (currentMinute * HOUR_HEIGHT) / 60;
+      }
+
+      // Adjust scroll position to show some context above current time
+      const contextHeight = HOUR_HEIGHT; // Show 1 hour above current time
+      scrollPosition = Math.max(0, scrollPosition - contextHeight);
+
+      console.log('Calculated scroll position:', scrollPosition);
+
+      // Scroll both scroll views
+      if (timeScrollRef.current) {
+        timeScrollRef.current.scrollTo({
+          y: scrollPosition,
+          animated: !isInitialScroll, // No animation for initial scroll
+        });
+      }
+
+      if (scrollViewRef.current) {
+        scrollViewRef.current.scrollTo({
+          y: scrollPosition,
+          animated: !isInitialScroll,
+        });
+      }
+
+      // Mark initial scroll as complete
+      if (isInitialScroll) {
+        setIsInitialScroll(false);
+      }
+    },
+    [autoScroll, isInitialScroll]
+  );
+
+  // Update current time and scroll
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
       scrollToCurrentTime();
-    }, TIME_REFRESH); // Update every minute
+    }, TIME_REFRESH);
 
-    // Initial scroll after component mount
+    return () => clearInterval(timer);
+  }, [scrollToCurrentTime]);
+
+  // Initial scroll when component mounts
+  useEffect(() => {
     const initialScrollTimer = setTimeout(() => {
-      scrollToCurrentTime();
-    }, 500);
+      console.log('Initial scroll triggered');
+      scrollToCurrentTime(true); // Force initial scroll
+    }, 1000); // Wait for component to fully render
 
-    return () => {
-      clearInterval(timer);
-      clearTimeout(initialScrollTimer);
-    };
+    return () => clearTimeout(initialScrollTimer);
   }, [scrollToCurrentTime]);
 
   // Get current time position for red line indicator
@@ -155,11 +189,10 @@ const TimelineScreen: React.FC = () => {
     const currentHour = now.getHours();
     const currentMinute = now.getMinutes();
 
-    const slotIndex = timeSlots.findIndex((slot) => slot.hour === currentHour);
-    if (slotIndex >= 0) {
-      return slotIndex * 60 + currentMinute;
-    }
-    return 0;
+    if (currentHour < 6 || currentHour > 23) return 0;
+
+    const hoursSince6AM = currentHour - 6;
+    return hoursSince6AM * HOUR_HEIGHT + (currentMinute * HOUR_HEIGHT) / 60;
   };
 
   // Render event blocks
@@ -170,35 +203,34 @@ const TimelineScreen: React.FC = () => {
       const [startHour, startMinute] = event.startTime.split(':').map(Number);
       const [endHour, endMinute] = event.endTime.split(':').map(Number);
 
-      const startSlotIndex = timeSlots.findIndex((slot) => slot.hour === startHour);
-      const endSlotIndex = timeSlots.findIndex((slot) => slot.hour === endHour);
+      if (startHour < 6 || startHour > 23) return null;
 
-      if (startSlotIndex >= 0) {
-        const top = startSlotIndex * 60 + startMinute;
-        const height = (endSlotIndex - startSlotIndex) * 60 + (endMinute - startMinute);
+      const startHoursSince6AM = startHour - 6;
+      const endHoursSince6AM = endHour - 6;
 
-        return (
-          <TouchableOpacity
-            key={event.id}
-            className={`absolute ${event.color || 'bg-primary'} mx-1 rounded-md p-2 opacity-90`}
-            style={{
-              top: top,
-              height: Math.max(height, 30),
-              left: 4,
-              right: 4,
-            }}
-            onPress={() => {
-              // Handle event tap - navigate to detail or show modal
-              console.log('Event tapped:', event.title);
-            }}>
-            <Text className="text-xs font-medium text-white" numberOfLines={1}>
-              {event.title}
-            </Text>
-            <Text className="text-xs text-white opacity-90">{event.startTime}</Text>
-          </TouchableOpacity>
-        );
-      }
-      return null;
+      const top = startHoursSince6AM * HOUR_HEIGHT + (startMinute * HOUR_HEIGHT) / 60;
+      const bottom = endHoursSince6AM * HOUR_HEIGHT + (endMinute * HOUR_HEIGHT) / 60;
+      const height = bottom - top;
+
+      return (
+        <TouchableOpacity
+          key={event.id}
+          className={`absolute ${event.color || 'bg-primary'} mx-1 rounded-md p-2 opacity-90`}
+          style={{
+            top: top,
+            height: Math.max(height, 30),
+            left: 4,
+            right: 4,
+          }}
+          onPress={() => {
+            console.log('Event tapped:', event.title);
+          }}>
+          <Text className="text-xs font-medium text-white" numberOfLines={1}>
+            {event.title}
+          </Text>
+          <Text className="text-xs text-white opacity-90">{event.startTime}</Text>
+        </TouchableOpacity>
+      );
     });
   };
 
@@ -217,7 +249,23 @@ const TimelineScreen: React.FC = () => {
 
   const goToToday = () => {
     setViewDate(new Date());
-    setTimeout(() => scrollToCurrentTime(), 300);
+    setIsInitialScroll(true);
+    setTimeout(() => {
+      scrollToCurrentTime(true);
+    }, 300);
+  };
+
+  // Toggle auto scroll with immediate effect
+  const toggleAutoScroll = () => {
+    const newAutoScroll = !autoScroll;
+    setAutoScroll(newAutoScroll);
+
+    // If enabling auto scroll, immediately scroll to current time
+    if (newAutoScroll) {
+      setTimeout(() => {
+        scrollToCurrentTime(true);
+      }, 100);
+    }
   };
 
   return (
@@ -227,20 +275,19 @@ const TimelineScreen: React.FC = () => {
         <View className="flex-row items-center justify-between">
           <Text className="text-lg font-bold text-foreground">HSV LOTUS / FACTORY 1 / 1F</Text>
           <View className="flex-row items-center space-x-2">
-            <Button
-              variant={autoScroll ? 'default' : 'ghost'}
-              size="sm"
-              onPress={() => setAutoScroll(!autoScroll)}>
-              <Text>Auto Scroll</Text>
+            <Button variant={autoScroll ? 'default' : 'ghost'} size="sm" onPress={toggleAutoScroll}>
+              <Text className="text-white">Auto Scroll</Text>
             </Button>
             <Button variant="ghost" size="sm" onPress={goToPreviousWeek}>
-              <Text>-</Text>
+              <Text>
+                <ChevronLeft className="size-4" />
+              </Text>
             </Button>
             <Button variant="ghost" size="sm" onPress={goToToday}>
-              <Text>Today</Text>
+              <Text className="text-black">Today</Text>
             </Button>
             <Button variant="ghost" size="sm" onPress={goToNextWeek}>
-              <Text>-</Text>
+              <Text>→</Text>
             </Button>
           </View>
         </View>
@@ -248,12 +295,10 @@ const TimelineScreen: React.FC = () => {
 
       {/* Week Header */}
       <View className="flex-row border-b border-border bg-card">
-        {/* Empty space for time column */}
         <View style={{ width: 100 }} className="justify-center border-r border-border p-2">
           <Text className="text-center text-xs font-medium text-muted-foreground">Time</Text>
         </View>
 
-        {/* Day headers */}
         {weekDays.map((day, index) => (
           <View
             key={index}
@@ -284,22 +329,12 @@ const TimelineScreen: React.FC = () => {
           <ScrollView
             ref={timeScrollRef}
             showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
-            // onScroll={(event) => {
-            //   // Sync scroll with main content
-            //   if (scrollViewRef.current) {
-            //     scrollViewRef.current.scrollTo({
-            //       y: event.nativeEvent.contentOffset.y,
-            //       animated: false,
-            //     });
-            //   }
-            // }}
-          >
-            <View style={{ height: timeSlots.length * 60 }}>
+            scrollEventThrottle={16}>
+            <View style={{ height: timeSlots.length * HOUR_HEIGHT }}>
               {timeSlots.map((time, index) => (
                 <View
                   key={time.hour}
-                  style={{ height: 60 }}
+                  style={{ height: HOUR_HEIGHT }}
                   className="justify-center border-b border-border px-3">
                   <Text className="text-xs font-medium text-muted-foreground">{time.display}</Text>
                   <Text className="text-xs text-muted-foreground/70">{time.military}</Text>
@@ -323,17 +358,19 @@ const TimelineScreen: React.FC = () => {
               });
             }
           }}>
-          <View className="relative flex-row" style={{ height: timeSlots.length * 60 }}>
+          <View className="relative flex-row" style={{ height: timeSlots.length * HOUR_HEIGHT }}>
             {/* Current Time Indicator Line */}
             {(() => {
               const now = new Date();
               const todayColumn = weekDays.find((day) => day.isToday);
               if (todayColumn && now.getHours() >= 6 && now.getHours() <= 23) {
+                const timePosition = getCurrentTimePosition();
+
                 return (
                   <View
                     className="absolute z-20 bg-red-500"
                     style={{
-                      top: getCurrentTimePosition(),
+                      top: timePosition,
                       left: 0,
                       right: 0,
                       height: 2,
@@ -371,7 +408,7 @@ const TimelineScreen: React.FC = () => {
                 {timeSlots.map((time, timeIndex) => (
                   <View
                     key={`${dayIndex}-${timeIndex}`}
-                    style={{ height: 60 }}
+                    style={{ height: HOUR_HEIGHT }}
                     className="border-b border-border/50"
                   />
                 ))}
@@ -395,16 +432,26 @@ const TimelineScreen: React.FC = () => {
           Current Time: {currentTime.toLocaleTimeString()}
         </Text>
         <View className="flex-row items-center space-x-4">
-          {/* <Badge variant={autoScroll ? 'default' : 'secondary'}>
-            Auto Scroll: {autoScroll ? 'ON' : 'OFF'}
-          </Badge> */}
-          <Button variant={autoScroll ? 'default' : 'secondary'}>
-            <Text>Auto Scroll: {autoScroll ? 'ON' : 'OFF'}</Text>
+          <Button
+            variant={autoScroll ? 'default' : 'secondary'}
+            size="sm"
+            onPress={toggleAutoScroll}>
+            <Text className='text-white'>Auto Scroll: {autoScroll ? 'ON' : 'OFF'}</Text>
           </Button>
           <Text className="text-xs text-muted-foreground">
             Week of {weekDays[0].date.toLocaleDateString()}
           </Text>
         </View>
+      </View>
+
+      {/* Debug Info - Remove in production */}
+      <View className="absolute right-4 top-20 rounded bg-black/80 px-2 py-1">
+        <Text className="text-xs text-white">
+          Debug: {currentTime.getHours()}:{currentTime.getMinutes().toString().padStart(2, '0')}
+        </Text>
+        <Text className="text-xs text-white">
+          Position: {getCurrentTimePosition().toFixed(0)}px
+        </Text>
       </View>
     </View>
   );

@@ -20,8 +20,16 @@ const PublicLayout = () => {
       <Drawer.Screen
         name="room-screen"
         options={{
-          headerShown: true,
+          headerShown: false,
           title: 'Room Screen',
+        }}
+      />
+      <Drawer.Screen
+        name="timeline-screen"
+        options={{
+          // drawerItemStyle: { display: 'none' },
+          headerShown: true,
+          title: 'Timeline Screen',
         }}
       />
     </Drawer>

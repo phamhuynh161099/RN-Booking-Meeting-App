@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { THEME } from '@/lib/theme';
-import { Link, Stack } from 'expo-router';
+import { Link, Stack, useRouter } from 'expo-router';
 import { MoonStarIcon, StarIcon, SunIcon } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
@@ -37,6 +37,7 @@ const IMAGE_STYLE: ImageStyle = {
 
 export default function Screen() {
   const { colorScheme } = useColorScheme();
+  const router = useRouter();
 
   return (
     <>
@@ -63,6 +64,11 @@ export default function Screen() {
               <Icon as={StarIcon} />
             </Button>
           </Link>
+          <Button onPress={() => {
+            router.navigate('/(public)')
+          }}>
+            <Text className='text-white'>Public Layout</Text>
+          </Button>
         </View>
       </View>
     </>
