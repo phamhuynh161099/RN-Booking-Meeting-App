@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Lock, LockOpen } from 'lucide-react-native';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ScrollView, View, Dimensions, TouchableOpacity, Text } from 'react-native';
 
@@ -27,7 +27,7 @@ interface WeekDay {
 }
 
 const TIME_REFRESH: number = 60 * 1000; // Update mỗi 1 phút
-const HOUR_HEIGHT: number = 60;
+const HOUR_HEIGHT: number = 120;
 
 const TimelineScreen: React.FC = () => {
   const scrollViewRef = useRef<ScrollView>(null);
@@ -81,13 +81,13 @@ const TimelineScreen: React.FC = () => {
 
   // Fake Data Evt
   const events: Event[] = [
-     {
+    {
       id: '0',
       title: 'Team Meeting ::1',
       startTime: '12:19',
       endTime: '13:20',
       date: new Date().toDateString(),
-      color: 'bg-sky-500/50',
+      color: 'bg-sky-500/80',
     },
     {
       id: '1',
@@ -95,7 +95,7 @@ const TimelineScreen: React.FC = () => {
       startTime: '13:19',
       endTime: '14:30',
       date: new Date().toDateString(),
-      color: 'bg-blue-500',
+      color: 'bg-blue-500/80',
     },
     {
       id: '2',
@@ -103,7 +103,7 @@ const TimelineScreen: React.FC = () => {
       startTime: '15:00',
       endTime: '16:30',
       date: new Date().toDateString(),
-      color: 'bg-green-500',
+      color: 'bg-green-500/80',
     },
   ];
 
@@ -131,7 +131,7 @@ const TimelineScreen: React.FC = () => {
       if (currentHour >= 6) {
         // Find how many hours since 6 AM
         const hoursSince6AM = currentHour - 6;
-        scrollPosition = hoursSince6AM * HOUR_HEIGHT + (currentMinute * HOUR_HEIGHT) / 60;
+        scrollPosition = hoursSince6AM * HOUR_HEIGHT + (currentMinute * HOUR_HEIGHT) / HOUR_HEIGHT;
       }
 
       // Adjust scroll position to show some context above current time
@@ -192,7 +192,7 @@ const TimelineScreen: React.FC = () => {
     if (currentHour < 6 || currentHour > 23) return 0;
 
     const hoursSince6AM = currentHour - 6;
-    return hoursSince6AM * HOUR_HEIGHT + (currentMinute * HOUR_HEIGHT) / 60;
+    return hoursSince6AM * HOUR_HEIGHT + (currentMinute * HOUR_HEIGHT) / HOUR_HEIGHT;
   };
 
   // Render event blocks
@@ -208,14 +208,14 @@ const TimelineScreen: React.FC = () => {
       const startHoursSince6AM = startHour - 6;
       const endHoursSince6AM = endHour - 6;
 
-      const top = startHoursSince6AM * HOUR_HEIGHT + (startMinute * HOUR_HEIGHT) / 60;
-      const bottom = endHoursSince6AM * HOUR_HEIGHT + (endMinute * HOUR_HEIGHT) / 60;
+      const top = startHoursSince6AM * HOUR_HEIGHT + (startMinute * HOUR_HEIGHT) / HOUR_HEIGHT;
+      const bottom = endHoursSince6AM * HOUR_HEIGHT + (endMinute * HOUR_HEIGHT) / HOUR_HEIGHT;
       const height = bottom - top;
 
       return (
         <TouchableOpacity
           key={event.id}
-          className={`absolute ${event.color || 'bg-primary'} mx-1 rounded-md p-2 opacity-90`}
+          className={`absolute ${event.color || 'bg-sky-500'} mx-1 rounded-md p-2 opacity-90`}
           style={{
             top: top,
             height: Math.max(height, 30),
@@ -225,7 +225,7 @@ const TimelineScreen: React.FC = () => {
           onPress={() => {
             console.log('Event tapped:', event.title);
           }}>
-          <Text className="text-xs font-medium text-white" numberOfLines={1}>
+          <Text className="text-xl font-semibold text-black" numberOfLines={1}>
             {event.title}
           </Text>
           <Text className="text-xs text-white opacity-90">{event.startTime}</Text>
@@ -274,20 +274,27 @@ const TimelineScreen: React.FC = () => {
       <View className="border-b border-border bg-card px-4 py-3">
         <View className="flex-row items-center justify-between">
           <Text className="text-lg font-bold text-foreground">HSV LOTUS / FACTORY 1 / 1F</Text>
-          <View className="flex-row items-center space-x-2">
-            <Button variant={autoScroll ? 'default' : 'ghost'} size="sm" onPress={toggleAutoScroll}>
+          <View className="flex-row items-center gap-2 space-x-2">
+            <Button size="sm" onPress={toggleAutoScroll}>
+              {autoScroll ? (
+                <Lock className="size-4" color={'#fff'} />
+              ) : (
+                <LockOpen className="size-4" color={'#fff'} />
+              )}
               <Text className="text-white">Auto Scroll</Text>
             </Button>
-            <Button variant="ghost" size="sm" onPress={goToPreviousWeek}>
+            <Button className="rounded-full border-2" size="sm" onPress={goToPreviousWeek}>
               <Text>
-                <ChevronLeft className="size-4" />
+                <ChevronLeft className="size-4" color={'#fff'} />
               </Text>
             </Button>
             <Button variant="ghost" size="sm" onPress={goToToday}>
               <Text className="text-black">Today</Text>
             </Button>
-            <Button variant="ghost" size="sm" onPress={goToNextWeek}>
-              <Text>→</Text>
+            <Button className="rounded-full border-2" size="sm" onPress={goToNextWeek}>
+              <Text className="">
+                <ChevronRight className="size-4" color={'#fff'} />
+              </Text>
             </Button>
           </View>
         </View>
@@ -436,7 +443,7 @@ const TimelineScreen: React.FC = () => {
             variant={autoScroll ? 'default' : 'secondary'}
             size="sm"
             onPress={toggleAutoScroll}>
-            <Text className='text-white'>Auto Scroll: {autoScroll ? 'ON' : 'OFF'}</Text>
+            <Text className="text-white">Auto Scroll: {autoScroll ? 'ON' : 'OFF'}</Text>
           </Button>
           <Text className="text-xs text-muted-foreground">
             Week of {weekDays[0].date.toLocaleDateString()}
