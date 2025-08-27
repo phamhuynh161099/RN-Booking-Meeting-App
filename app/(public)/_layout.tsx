@@ -1,7 +1,25 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { Drawer } from 'expo-router/drawer';
+import {
+  DrawerContentComponentProps,
+  DrawerContentScrollView,
+  DrawerItem,
+  DrawerItemList,
+} from '@react-navigation/drawer';
+
+function CustomDrawerContent(props: DrawerContentComponentProps) {
+  return (
+    <DrawerContentScrollView {...props}>
+      <DrawerItemList {...props} />
+      <DrawerItem
+        label="Help"
+        onPress={() => Linking.openURL('https://mywebsite.com/help')}
+      />
+    </DrawerContentScrollView>
+  );
+}
 
 const PublicLayout = () => {
   useEffect(() => {
@@ -9,7 +27,7 @@ const PublicLayout = () => {
   }, []);
 
   return (
-    <Drawer>
+    <Drawer drawerContent={CustomDrawerContent}>
       <Drawer.Screen
         name="index"
         options={{
@@ -32,6 +50,15 @@ const PublicLayout = () => {
           title: 'Timeline Screen',
         }}
       />
+      {/* <Drawer.Screen
+        name=""
+        options={{
+          // drawerItemStyle: { display: 'none' },
+          headerShown: true,
+          title: 'Main Screen',
+        }}
+        
+      /> */}
     </Drawer>
   );
 };
