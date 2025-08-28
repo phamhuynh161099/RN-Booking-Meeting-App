@@ -1,7 +1,31 @@
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Lock, LockOpen } from 'lucide-react-native';
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Lock,
+  LockOpen,
+  MailOpen,
+  Pencil,
+  Pin,
+  RemoveFormatting,
+  Trash2,
+  X,
+} from 'lucide-react-native';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ScrollView, View, Dimensions, TouchableOpacity, Text } from 'react-native';
+import {
+  ScrollView,
+  View,
+  Dimensions,
+  TouchableOpacity,
+  Text,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+} from 'react-native';
 
 interface Event {
   id: string;
@@ -214,6 +238,10 @@ const TimelineScreen: React.FC = () => {
 
       return (
         <TouchableOpacity
+          onPressIn={() => {
+            console.log('Event tapped:', event.title);
+            setIsModalTLDetailVisible(true);
+          }}
           key={event.id}
           className={`absolute ${event.color || 'bg-sky-500'} mx-1 rounded-md p-2 opacity-90`}
           style={{
@@ -267,6 +295,23 @@ const TimelineScreen: React.FC = () => {
       }, 100);
     }
   };
+
+  //Start::Timeline modal
+  const [isModalBookingVisible, setIsModalBookingVisible] = useState<boolean>(false);
+  const arrayDuration: { label: string; val: string }[] = [
+    { label: '30mins', val: '30' },
+    { label: '1hour', val: '60' },
+    { label: '2hour', val: '120' },
+
+    { label: '30mins', val: '30' },
+    { label: '1hour', val: '60' },
+    { label: '2hour', val: '120' },
+  ];
+  //End::Timeline modal
+
+  //Start::Timeline modal TL = Timeline
+  const [isModalTLDetailVisible, setIsModalTLDetailVisible] = useState<boolean>(true);
+  //End::Timeline modal TL = Timeline
 
   return (
     <View className="flex-1 bg-background">
@@ -413,11 +458,18 @@ const TimelineScreen: React.FC = () => {
                 className="relative border-r border-border">
                 {/* Hour grid lines */}
                 {timeSlots.map((time, timeIndex) => (
-                  <View
+                  <Pressable
                     key={`${dayIndex}-${timeIndex}`}
-                    style={{ height: HOUR_HEIGHT }}
-                    className="border-b border-border/50"
-                  />
+                    onPress={() => {
+                      console.log('Press::Empty cell');
+                      setIsModalBookingVisible(true);
+                    }}>
+                    <View
+                      key={`${dayIndex}-${timeIndex}`}
+                      style={{ height: HOUR_HEIGHT }}
+                      className="border-b border-border/50"
+                    />
+                  </Pressable>
                 ))}
 
                 {/* Events for this day */}
@@ -460,6 +512,172 @@ const TimelineScreen: React.FC = () => {
           Position: {getCurrentTimePosition().toFixed(0)}px
         </Text>
       </View>
+
+      {/* Booking Modal */}
+      <Modal
+        animationType="fade"
+        visible={isModalBookingVisible}
+        backdropColor={'rgba(0, 0, 0, 0.5)'}
+        // transparent={true}
+      >
+        <View className="items-center px-4">
+          <ScrollView className="w-[50%] rounded-md bg-white">
+            <View className="gap-4 px-8 py-8">
+              {/* Header Block */}
+              <View className="">
+                <Button
+                  className="h-[20px] w-[20px] bg-transparent"
+                  onPress={() => {
+                    setIsModalBookingVisible(false);
+                  }}>
+                  <X className="size-5 bg-sky-400" color={'#38bdf8'} />
+                </Button>
+                <View className="w-full flex-row justify-between">
+                  <TextInput
+                    placeholder="Add Title"
+                    className="!h-20 flex-1 border-b-2 border-gray-500/50 px-4 text-center text-5xl font-semibold"
+                  />
+                </View>
+              </View>
+
+              {/* Content Block */}
+              <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+                <View className="mt-4 gap-10">
+                  <View className="">
+                    <Text className="text-xl font-semibold text-gray-500/80">Email</Text>
+                    <View className="w-full flex-row justify-between gap-2">
+                      <TextInput className="!h-12 flex-1 border-b-2 border-gray-500/50 bg-gray-100 px-4 text-xl font-semibold" />
+                    </View>
+                  </View>
+
+                  <View className="">
+                    <View className="flex-row items-center gap-2">
+                      <Calendar className="size-8 font-bold" />
+                      <Text className="text-xl font-semibold text-gray-500">Date</Text>
+                    </View>
+                    <View className="w-full flex-row justify-between gap-2">
+                      <TextInput className="!h-12 flex-1 border-b-2 border-gray-500/50 bg-gray-100 px-4 text-xl font-semibold" />
+                    </View>
+                  </View>
+                  <View className="">
+                    <View className="flex-row items-center gap-2">
+                      <Clock className="size-8 font-bold" />
+                      <Text className="text-xl font-semibold text-gray-500">Time Start ~ End</Text>
+                    </View>
+                    <View className="w-full flex-row justify-between gap-2">
+                      <TextInput
+                        value="18:00"
+                        className="!h-18 flex-1 border-b-2 border-gray-500/50 bg-gray-100 p-4 text-5xl font-semibold"
+                      />
+                      <TextInput
+                        value="19:00"
+                        className="!h-18 flex-1 border-b-2 border-gray-500/50 bg-gray-100 p-4 text-5xl font-semibold"
+                      />
+                    </View>
+                  </View>
+
+                  <View className="">
+                    <ScrollView className="gap-3" horizontal>
+                      {arrayDuration.map((item, index) => (
+                        <Pressable
+                          key={index}
+                          className="mr-2 rounded-full border-2 border-green-500 bg-green-300/30 px-3 py-1">
+                          <Text className="text-2xl text-gray-700">{item.label}</Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                  </View>
+
+                  <View>
+                    <Button className="!h-16 !p-2 leading-4">
+                      <Text className="text-3xl font-bold text-white">Book now</Text>
+                    </Button>
+                  </View>
+                </View>
+              </KeyboardAvoidingView>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* View Detial Timeline Modal */}
+      <Modal
+        animationType="fade"
+        visible={isModalTLDetailVisible}
+        backdropColor={'rgba(0, 0, 0, 0.5)'}
+        // transparent={true}
+      >
+        <View className="items-center justify-center px-4">
+          <ScrollView className="w-[50%] rounded-md bg-white">
+            <View className="gap-4 px-8 py-8">
+              {/* Header Block */}
+              <View className="">
+                <Button
+                  className="h-[20px] w-[20px] bg-transparent"
+                  onPress={() => {
+                    setIsModalTLDetailVisible(false);
+                  }}>
+                  <X className="size-5 bg-sky-400" color={'#38bdf8'} />
+                </Button>
+                <View className="w-full flex-row justify-between">
+                  <Text className="flex-1 border-gray-500/50 px-4 text-center text-4xl font-semibold">
+                    [SS26] Discuss about new project
+                  </Text>
+                </View>
+              </View>
+
+              {/* Content Block */}
+              <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+                <View className="mt-4 gap-2">
+                  <View className="flex-row">
+                    <View className="flex-row items-center gap-2">
+                      <MailOpen className="size-8 font-bold" />
+                      <Text className="text-xl font-semibold text-gray-500"></Text>
+                    </View>
+                    <View className="w-full flex-row justify-between gap-2">
+                      <Text className="px-4 text-xl font-semibold">pham.huynh@hsvina.com</Text>
+                    </View>
+                  </View>
+
+                  <View className="flex-row">
+                    <View className="flex-row items-center gap-2">
+                      <Calendar className="size-8 font-bold" />
+                      <Text className="text-xl font-semibold text-gray-500"></Text>
+                    </View>
+                    <View className="w-full flex-row justify-between gap-2">
+                      <Text className="px-4 text-xl font-semibold">2025-08-25</Text>
+                    </View>
+                  </View>
+                  <View className="flex-row">
+                    <View className="flex-row items-center gap-2">
+                      <Clock className="size-8 font-bold" />
+                      <Text className="text-xl font-semibold text-gray-500"></Text>
+                    </View>
+                    <View className="w-full flex-row gap-2">
+                      <Text className="px-4 text-3xl font-bold">19:30</Text>
+                      <Text className="px-4 text-3xl font-bold">-</Text>
+                      <Text className="px-4 text-3xl font-bold">20:30</Text>
+                    </View>
+                  </View>
+
+                  <View className='mt-2 flex-row gap-4'>
+                    <View className="border border-green-500 bg-green-200/50 flex-row items-center py-2 px-4 rounded-md gap-2">
+                      <Pencil className="size-8" color={'#22c55e'} />
+                      {/* <Text className="text-3xl font-semibold text-green-500">Edit</Text> */}
+                    </View>
+
+                    <View className="border border-red-500 bg-red-200/50 flex-row items-center py-2 px-4 rounded-md gap-2 box-border inset-shadow-sm">
+                      <Trash2 className="size-8" color={'#ef4444'} />
+                      {/* <Text className="text-3xl font-semibold text-red-500">Delete</Text> */}
+                    </View>
+
+                  </View>
+                </View>
+              </KeyboardAvoidingView>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 };

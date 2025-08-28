@@ -41,6 +41,14 @@ module.exports = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+
+        'blue-gradient-start': '#4A90E2',
+        'blue-gradient-middle': '#357ABD',
+        'blue-gradient-end': '#1E4470',
+      },
+      // Custom gradient backgrounds
+      backgroundImage: {
+        'blue-calendar': 'linear-gradient(to bottom, #4A90E2, #357ABD, #2E5F99, #1E4470)',
       },
       borderRadius: {
         lg: 'var(--radius)',

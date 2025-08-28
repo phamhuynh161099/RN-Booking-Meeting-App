@@ -1,4 +1,4 @@
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import React, { useState } from 'react';
 import {
   Calendar,
@@ -8,11 +8,13 @@ import {
   TvMinimalIcon,
   Wifi,
 } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 
 export interface IRoomDetailComponent {}
 
 const RoomDetailComponent = ({}: IRoomDetailComponent) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const router = useRouter()
 
   const roomImages = [
     'https://images.unsplash.com/photo-1497366216548-37526070297c?w=400&h=300&fit=crop',
@@ -54,7 +56,7 @@ const RoomDetailComponent = ({}: IRoomDetailComponent) => {
         <ScrollView className="flex-1">
           <View className="px-6 py-6">
             {/* Room Title and Details */}
-            <View className="mb-6 flex-row justify-between">
+            <View className="mb-0 flex-row justify-between">
               <Text className="mb-2 text-3xl font-bold text-foreground">Lotus</Text>
               <View className="mb-2 flex-row items-center space-x-4">
                 <View className="flex-row items-center">
@@ -62,6 +64,16 @@ const RoomDetailComponent = ({}: IRoomDetailComponent) => {
                   <Text className="text-base font-medium">20 People</Text>
                 </View>
               </View>
+            </View>
+
+            <View className="my-2">
+              <Pressable onPress={()=>{
+                router.navigate('/(public)/timeline-screen')
+              }}>
+                <View className='border border-sky-500 p-2 rounded-full'>
+                  <Text className='text-sky-500 font-bold text-center'>View Schedule</Text>
+                </View>
+              </Pressable>
             </View>
 
             {/* Room Features Icons */}
